@@ -1,0 +1,8 @@
+{
+  "plan_year": 2027,
+  "ramp_months": 4,
+  "ramp_curve": [0.1, 0.3, 0.6, 0.85],
+  "attainment_pct": 85,
+  "monthly_attrition_pct": 2,
+  "target": 10000000
+}
