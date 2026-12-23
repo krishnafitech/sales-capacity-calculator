@@ -42,7 +42,8 @@ def main(argv: list[str] | None = None) -> int:
     lines = [f"# Sales capacity {s.plan_year}", "",
              f"Reps: {len(reps)} ({sum(r['planned_hire'] == 'yes' for r in rep_rows)} planned hires)",
              f"Ramp: {s.ramp_months} months {s.ramp_curve}, attainment {s.attainment_pct:g}%, "
-             f"attrition for planned hires {s.monthly_attrition_pct:g}% per month", "",
+             f"attrition {s.monthly_attrition_pct:g}% per month for "
+             f"{'all reps' if s.attrition_applies_to == 'all' else 'planned hires only'}", "",
              f"Effective capacity: {total:,.0f}",
              f"Target: {s.target:,.0f}",
              f"Gap (target minus capacity): {gap:,.0f}",

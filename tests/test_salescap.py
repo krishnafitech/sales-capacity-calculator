@@ -47,10 +47,40 @@ def test_new_hire_ramp_attrition_and_end_month():
     assert [x["active_reps"] for x in monthly] == [1, 1, 1] + [0] * 9
 
 
-def test_existing_rep_has_no_attrition():
-    s = Settings(plan_year=2027, ramp_months=0, monthly_attrition_pct=50)
+def test_current_rep_attrition_counts_from_as_of():
+    # Version 0.1.0 gave a current rep no attrition at all, so this returned 1,200,000.
+    s = Settings(plan_year=2027, ramp_months=0, monthly_attrition_pct=2)
+    monthly, reps = compute([Rep("R1", m("2026-06"), 1_200_000, None)], s)
+    expected = [round(100_000 * 0.98 ** k) for k in range(1, 13)]
+    assert [x["effective_capacity"] for x in monthly] == expected
+    assert monthly[0]["expected_headcount"] == 0.98
+    assert reps[0]["plan_year_capacity"] == round(sum(100_000 * 0.98 ** k for k in range(1, 13)))
+
+
+def test_planned_hires_only_setting_matches_old_behaviour():
+    s = Settings(plan_year=2027, ramp_months=0, monthly_attrition_pct=50, attrition_applies_to="planned_hires")
     monthly, _ = compute([Rep("R1", m("2026-06"), 1_200_000, None)], s)
     assert monthly[-1]["effective_capacity"] == 100_000
+    with pytest.raises(ValueError):
+        Settings(plan_year=2027, attrition_applies_to="nobody")
+
+
+def test_formula_matches_a_simulation_where_anyone_can_leave():
+    import random
+    rng = random.Random(11)
+    reps = [Rep(f"R{i}", m("2025-01") + i, 1_200_000, None) for i in range(20)] + \
+           [Rep(f"H{i}", m("2027-02") + i, 1_200_000, None) for i in range(6)]
+    s = Settings(plan_year=2027, ramp_months=3, monthly_attrition_pct=2, attainment_pct=90)
+    total = sum(x["effective_capacity"] for x in compute(reps, s)[0])
+    as_of, first, paths, got = m(s.as_of), m("2027-01"), 4000, 0.0
+    for _ in range(paths):
+        for r in reps:
+            t0 = r.start if r.start > as_of else as_of
+            for month in range(max(first, r.start), first + 12):
+                if month > t0 and rng.random() < 0.02:
+                    break
+                got += r.quota / 12 * s.ramp_factor(month - r.start) * 0.9
+    assert abs(got / paths / total - 1) < 0.01
 
 
 def test_names_duplicates_and_bad_dates_rejected():

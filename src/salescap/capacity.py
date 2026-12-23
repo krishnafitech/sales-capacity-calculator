@@ -10,6 +10,7 @@ from pathlib import Path
 from .months import fmt_month, parse_month
 
 ID_PAT = re.compile(r"^[A-Za-z0-9_-]+$")
+ATTRITION_SCOPES = ("all", "planned_hires")
 
 
 @dataclass
@@ -21,6 +22,7 @@ class Settings:
     monthly_attrition_pct: float = 0.0
     target: float = 0.0
     as_of: str = ""
+    attrition_applies_to: str = "all"
 
     def __post_init__(self) -> None:
         if self.ramp_months < 0:
@@ -33,6 +35,8 @@ class Settings:
             raise ValueError("ramp_curve values must be between 0 and 1")
         if not 0 <= self.monthly_attrition_pct < 100:
             raise ValueError("monthly_attrition_pct must be 0 to under 100")
+        if self.attrition_applies_to not in ATTRITION_SCOPES:
+            raise ValueError(f"attrition_applies_to must be one of {', '.join(ATTRITION_SCOPES)}")
         if not self.as_of:
             self.as_of = fmt_month(parse_month(f"{self.plan_year}-01") - 1)
 
@@ -99,7 +103,13 @@ def compute(reps: list[Rep], s: Settings) -> tuple[list[dict], list[dict]]:
             if month < r.start or (r.end is not None and month > r.end):
                 continue
             months_in = month - r.start
-            survival = keep ** months_in if r.start > as_of else 1.0
+            if r.start > as_of:
+                survival = keep ** months_in
+            elif s.attrition_applies_to == "all":
+                # A current rep is known to be here in the as_of month. Attrition counts from then.
+                survival = keep ** (month - as_of)
+            else:
+                survival = 1.0
             ramp = s.ramp_factor(months_in)
             value = r.quota / 12.0 * ramp * attain * survival
             cap += value
