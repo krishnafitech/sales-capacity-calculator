@@ -10,7 +10,8 @@ For each rep and each month of the plan year:
 
 - Ramp factor: months since start index into the ramp curve. After the ramp the factor is 1.0. With no curve given, the ramp is linear (for 3 months: 0.25, 0.5, 0.75).
 - Capacity = annual quota / 12 x ramp factor x expected attainment x survival.
-- Survival applies to planned hires only (reps who start after the `as_of` month, which defaults to the month before the plan year). It is (1 - monthly attrition) raised to the months since start. Current reps use their `end_month` instead.
+- Survival is the chance the rep is still here. For a planned hire (a rep who starts after the `as_of` month, which defaults to the month before the plan year) it is (1 - monthly attrition) raised to the months since start. For a current rep it is (1 - monthly attrition) raised to the months since `as_of`, because the roster only says who is here in that month. A current rep with an `end_month` also stops after that month.
+- Set `attrition_applies_to` to `planned_hires` to apply attrition to planned hires only, as version 0.1.0 did. With 40 current reps and 2 percent monthly attrition that setting reports about 12 percent more capacity than a simulation in which anyone can leave.
 
 Then per month: active reps, reps still ramping, expected headcount and effective capacity. Then the year total, the target, the gap (target minus capacity) and coverage.
 
@@ -35,7 +36,7 @@ Reps CSV columns: `rep_id, start_month, annual_quota, end_month`
 - Months are `YYYY-MM`. `end_month` is optional.
 - `rep_id` must be an ID such as R001. Values with spaces are rejected, so names do not end up in the files.
 
-Settings JSON keys: `plan_year`, `ramp_months`, `ramp_curve` (optional, one value per ramp month, 0 to 1), `attainment_pct`, `monthly_attrition_pct`, `target`, `as_of` (optional, `YYYY-MM`).
+Settings JSON keys: `plan_year`, `ramp_months`, `ramp_curve` (optional, one value per ramp month, 0 to 1), `attainment_pct`, `monthly_attrition_pct`, `target`, `as_of` (optional, `YYYY-MM`), `attrition_applies_to` (optional, `all` or `planned_hires`, default `all`).
 
 The files in `examples/` are invented sample data.
 
